@@ -61,6 +61,8 @@ const defaults: ExtensionCreateForm = {
 const form = useForm({
   validationSchema: toTypedSchema(isEdit.value ? ExtensionUpdateInput : ExtensionCreateInput),
   initialValues: defaults,
+  // Los campos de las pestañas ocultas se desmontan; sin esto vee-validate borra sus valores al cambiar de pestaña.
+  keepValuesOnUnmount: true,
 });
 
 const existing = useQuery({

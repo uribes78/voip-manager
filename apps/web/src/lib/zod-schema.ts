@@ -27,7 +27,15 @@ export function toTypedSchema<S extends z.ZodType>(schema: S): TypedSchema<z.inp
     },
     cast(values: unknown) {
       const result = schema.safeParse(values);
-      return (result.success ? result.data : values) as z.input<S>;
+      if (!result.success) return values as z.input<S>;
+      // zod elimina las claves que el esquema no declara (p. ej. `id` en los esquemas de actualización).
+      // El formulario sí las necesita (nombre deshabilitado en edición), así que se conservan.
+      if (isPlainObject(values) && isPlainObject(result.data)) return { ...values, ...result.data } as z.input<S>;
+      return result.data as z.input<S>;
     },
   };
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }

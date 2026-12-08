@@ -55,6 +55,8 @@ const defaults: TrunkCreateForm = {
 const form = useForm({
   validationSchema: toTypedSchema(isEdit.value ? TrunkUpdateInput : TrunkCreateInput),
   initialValues: defaults,
+  // Los campos de las pestañas ocultas se desmontan; sin esto vee-validate borra sus valores al cambiar de pestaña.
+  keepValuesOnUnmount: true,
 });
 const mode = computed(() => form.values.mode);
 

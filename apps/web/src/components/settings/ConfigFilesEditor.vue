@@ -2,14 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { toast } from 'vue-sonner';
-import { FileWarningIcon, HardDriveIcon, LoaderCircleIcon, RadioIcon, RotateCcwIcon, SaveIcon } from '@lucide/vue';
+import { FileWarningIcon, FolderOpenIcon, HardDriveIcon, LoaderCircleIcon, RadioIcon, RefreshCwIcon, RotateCcwIcon, SaveIcon } from '@lucide/vue';
 import type { ConfigFileInfo } from '@voip-manager/shared';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import IniEditor from '@/components/common/IniEditor.vue';
@@ -44,10 +44,25 @@ watch(
 );
 const dirty = computed(() => !!content.data.value && draft.value !== content.data.value.content);
 const current = computed(() => files.data.value?.find((f) => f.file === selected.value));
+const reloadCommand = computed(() => current.value?.reloadCommand ?? content.data.value?.reloadCommand ?? null);
 
 function select(file: ConfigFileInfo) {
+  openFile(file.file);
+}
+
+// Abrir un archivo que no aparece en la lista (p. ej. uno agregado a mano con backend AMI, que no puede listar la carpeta).
+const otherFile = ref('');
+const otherFileValid = computed(() => /^[a-z0-9_.-]+\.conf$/i.test(otherFile.value.trim()));
+function openFile(name: string) {
+  const file = name.trim();
+  if (!file || file === selected.value) return;
   if (dirty.value && !confirm('Tienes cambios sin guardar. ¿Descartarlos?')) return;
-  selected.value = file.file;
+  selected.value = file;
+}
+function openOther() {
+  if (!otherFileValid.value) return;
+  openFile(otherFile.value);
+  otherFile.value = '';
 }
 
 const save = useMutation({
@@ -86,7 +101,12 @@ const grouped = computed(() => ({
   <div class="grid gap-4 lg:grid-cols-[260px_1fr]">
     <Card size="sm" class="self-start">
       <CardHeader>
-        <CardTitle>Archivos</CardTitle>
+        <div class="flex items-center justify-between gap-2">
+          <CardTitle>Archivos</CardTitle>
+          <Button variant="ghost" size="icon-xs" title="Actualizar lista" :disabled="files.isFetching.value" @click="files.refetch()">
+            <RefreshCwIcon :class="files.isFetching.value && 'animate-spin'" />
+          </Button>
+        </div>
         <CardDescription>
           <template v-if="files.data.value?.[0]?.backend === 'fs'"><HardDriveIcon class="mr-1 inline size-3.5" />Carpeta local de Asterisk</template>
           <template v-else-if="files.data.value?.[0]?.backend === 'ami'"><RadioIcon class="mr-1 inline size-3.5" />Vía AMI (sin comentarios)</template>
@@ -95,7 +115,7 @@ const grouped = computed(() => ({
       </CardHeader>
       <CardContent class="px-2">
         <div v-if="files.isPending.value" class="space-y-2 px-1"><Skeleton v-for="i in 6" :key="i" class="h-7" /></div>
-        <ScrollArea v-else class="max-h-[60vh]">
+        <div v-else class="max-h-[60vh] overflow-y-auto">
           <ul class="space-y-0.5">
             <li v-for="f in [...grouped.catalog, ...grouped.extra]" :key="f.file">
               <button
@@ -110,7 +130,11 @@ const grouped = computed(() => ({
               </button>
             </li>
           </ul>
-        </ScrollArea>
+        </div>
+        <form class="mt-3 flex items-center gap-1.5 border-t px-1 pt-3" @submit.prevent="openOther">
+          <Input v-model="otherFile" placeholder="otro.conf" class="h-7 font-mono text-xs" :aria-invalid="!!otherFile && !otherFileValid" aria-label="Abrir otro archivo" />
+          <Button type="submit" variant="outline" size="icon-xs" title="Abrir archivo" :disabled="!otherFileValid"><FolderOpenIcon /></Button>
+        </form>
       </CardContent>
     </Card>
 
@@ -124,8 +148,8 @@ const grouped = computed(() => ({
           <div class="flex flex-wrap items-center gap-2">
             <Badge variant="outline" class="font-mono">{{ content.data.value?.backend === 'fs' ? 'archivo' : content.data.value?.backend ?? '—' }}</Badge>
             <Badge v-if="dirty" variant="secondary">Sin guardar</Badge>
-            <Badge v-if="current?.reloadCommand" variant="outline" class="font-mono" :title="current.reloadCommand">recarga en caliente</Badge>
-            <Badge v-else-if="current" variant="destructive">requiere reinicio</Badge>
+            <Badge v-if="reloadCommand" variant="outline" class="font-mono" :title="reloadCommand">recarga en caliente</Badge>
+            <Badge v-else-if="content.data.value" variant="destructive">requiere reinicio</Badge>
           </div>
         </div>
       </CardHeader>
@@ -152,8 +176,8 @@ const grouped = computed(() => ({
             </p>
             <div v-if="canWrite" class="flex items-center gap-3">
               <div class="flex items-center gap-2">
-                <Switch id="reload-after-save" v-model="reloadAfterSave" size="sm" :disabled="!current?.reloadCommand" />
-                <Label for="reload-after-save" class="text-xs" :title="current?.reloadCommand ?? 'Este archivo requiere reiniciar Asterisk'">Recargar módulo</Label>
+                <Switch id="reload-after-save" v-model="reloadAfterSave" size="sm" :disabled="!reloadCommand" />
+                <Label for="reload-after-save" class="text-xs" :title="reloadCommand ?? 'Este archivo requiere reiniciar Asterisk'">Recargar módulo</Label>
               </div>
               <Button variant="outline" size="sm" :disabled="!dirty || save.isPending.value" @click="discard"><RotateCcwIcon /> Descartar</Button>
               <Button size="sm" :disabled="!dirty || save.isPending.value" @click="save.mutate()">

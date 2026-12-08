@@ -29,6 +29,10 @@ export const CONFIG_CATALOG: Array<{ file: string; description: string; reload: 
   { file: 'indications.conf', description: 'Tonos por país.', reload: 'module reload indications' },
   { file: 'voicemail.conf', description: 'Buzones de voz.', reload: 'module reload app_voicemail.so' },
   { file: 'confbridge.conf', description: 'Salas de conferencia.', reload: 'module reload app_confbridge.so' },
+  { file: 'iax.conf', description: 'Canal IAX2 (troncales entre centrales Asterisk).', reload: 'iax2 reload' },
+  { file: 'ooh323.conf', description: 'Canal H.323 (chan_ooh323): gateways y usuarios H.323.', reload: 'module reload chan_ooh323.so' },
+  { file: 'http.conf', description: 'Servidor HTTP interno de Asterisk (WebSockets, ARI).', reload: 'module reload http' },
+  { file: 'acl.conf', description: 'Listas de control de acceso reutilizables (permit/deny).', reload: 'acl reload' },
 ];
 
 const FEATUREMAP_NAMES: Record<string, string> = {
@@ -172,7 +176,6 @@ export class ConfigFilesService {
       }
     }
     if (backend === 'ami') {
-      if (!entry) throw notFound(`Archivo ${file}`);
       try {
         const cats = await this.ami.getConfig(file);
         const content = stringifyIni(cats);
@@ -210,7 +213,6 @@ export class ConfigFilesService {
       await writeFile(tmp, normalized, 'utf8');
       await rename(tmp, path);
     } else if (backend === 'ami') {
-      if (!entry) throw notFound(`Archivo ${file}`);
       if (warnings.length) warnings.push('Los comentarios no se conservan al guardar por AMI.');
       else warnings.push('Los comentarios no se conservan al guardar por AMI.');
       const existing = await this.ami.getConfig(file);

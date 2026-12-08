@@ -4,6 +4,9 @@ Guía para instalar voip-manager completo (MariaDB, Asterisk 20, API/web y proxy
 Ubuntu 22.04/24.04 o Debian 12 (Proxmox, VMware o similar). Todo corre en Docker a partir de las imágenes que
 publica el workflow de GitHub Actions en GHCR.
 
+Si Asterisk atenderá teléfonos o carriers por Internet, publicar el rango RTP completo en Docker no es práctico:
+usa la instalación nativa de [INSTALL-VPS.md](INSTALL-VPS.md).
+
 ## Requisitos de la VM
 
 | Recurso | Mínimo recomendado |

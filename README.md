@@ -116,8 +116,13 @@ Eliminar una extensión/troncal borra sus filas `ps_*` (deja de autenticar de in
 
 ## Producción
 
-Para instalar todo en una sola VM con Docker (MariaDB, Asterisk, API/web y HTTPS) sigue [docs/DEPLOY.md](docs/DEPLOY.md);
-`deploy/install.sh` lo deja funcionando en unos minutos a partir de las imágenes publicadas en GHCR.
+Dos formas de instalar en un servidor:
+
+- **Con Docker** (VM interna, pocos puertos RTP): [docs/DEPLOY.md](docs/DEPLOY.md); `deploy/install.sh` lo deja
+  funcionando en minutos a partir de las imágenes publicadas en GHCR.
+- **Nativo en un VPS, sin Docker** (recomendado cuando Asterisk atiende por Internet y el rango RTP es grande):
+  [docs/INSTALL-VPS.md](docs/INSTALL-VPS.md), con nginx como proxy inverso, Asterisk compilado desde fuente con
+  `app_audiofork`, Alembic, MariaDB y los archivos de `deploy/native/`.
 
 Si prefieres correr la API sin Docker:
 

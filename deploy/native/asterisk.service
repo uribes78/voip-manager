@@ -1,0 +1,21 @@
+# /etc/systemd/system/asterisk.service  (Asterisk compilado desde fuente)
+[Unit]
+Description=Asterisk PBX
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asterisk
+Group=asterisk
+ExecStart=/usr/sbin/asterisk -f -C /etc/asterisk/asterisk.conf
+ExecReload=/usr/sbin/asterisk -rx 'core reload'
+ExecStop=/usr/sbin/asterisk -rx 'core stop now'
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+LimitCORE=infinity
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

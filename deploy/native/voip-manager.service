@@ -1,0 +1,24 @@
+# /etc/systemd/system/voip-manager.service
+[Unit]
+Description=voip-manager (API + web)
+After=network-online.target mariadb.service asterisk.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=voipmanager
+Group=asterisk
+WorkingDirectory=/opt/voip-manager/apps/api
+EnvironmentFile=/etc/voip-manager/voip-manager.env
+ExecStart=/usr/bin/node dist/index.js
+Restart=always
+RestartSec=3
+# Endurecimiento: solo escribe donde debe (configuración y audios de Asterisk)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/etc/asterisk /var/lib/asterisk/moh
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
